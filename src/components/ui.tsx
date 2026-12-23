@@ -8,10 +8,10 @@ export function dateRu(s: string): string {
   return isNaN(d.getTime()) ? '' : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-export function Avatar({ name, seed }: { name: string; seed: number }) {
-  const hue = Math.abs(seed * 47) % 360;
+export function Avatar({ name }: { name: string; seed: number }) {
   const letter = (name || '?').trim().charAt(0).toUpperCase();
-  return <div className="avatar" style={{ background: `linear-gradient(135deg, hsl(${hue}, 65%, 52%), hsl(${(hue + 38) % 360}, 65%, 44%))` }}>{letter}</div>;
+  // Направление D «Тёплый уголь»: все аватары янтарные с тёмной буквой, как в мокапе.
+  return <div className="avatar" style={{ background: 'linear-gradient(180deg, #ffb340, #f7a600)' }}>{letter}</div>;
 }
 
 export function Skeleton() {
