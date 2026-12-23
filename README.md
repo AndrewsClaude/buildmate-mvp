@@ -4,6 +4,8 @@ BuildMate — это Telegram-бот и Mini App, в котором люди и�
 
 Попробовать: [бот @BuildMateMVP_Bot](https://t.me/BuildMateMVP_Bot) · [живой Mini App](https://buildmate.sokol272007.workers.dev)
 
+Интерфейс оформлен в направлении D «Тёплый уголь» (тёплый уголь, янтарь — только в действии). План и токены — в файле [DESIGN-D-TEPLYY-UGOL.md](DESIGN-D-TEPLYY-UGOL.md), мокап и скриншоты — в папке `design-d/`.
+
 ![Проекты](screenshots/projects-phone.png)
 
 ![Проект](screenshots/project-phone.png)

@@ -6,7 +6,7 @@
 
 ## GitHub (23.12.2026)
 
-- Публичный репозиторий: https://github.com/AndrewsClaude/buildmate-mvp (ветка `main`, 57 файлов, 1 коммит). Копия для публикации: `BuildMate - Git-publish`. В репозитории нет `.dev.vars`, `.wrangler`, `node_modules`, `dist`, баз и логов. README переписан для GitHub, со скриншотами из `screenshots/`. Рабочая папка и живой Worker не менялись.
+- Публичный репозиторий: https://github.com/AndrewsClaude/buildmate-mvp (ветка `main`, 67 файлов, 3 коммита на 23.12.2026). Копия для публикации: `BuildMate - Git-publish`. В репозитории нет `.dev.vars`, `.wrangler`, `node_modules`, `dist`, баз и логов. README переписан для GitHub, со скриншотами из `screenshots/`.
 
 ## Что готово
 
@@ -26,7 +26,7 @@
 
 ## Деплой и проверки
 
-- Живой Worker: `https://buildmate.sokol272007.workers.dev`, версия `15ec70a3-0f59-4864-934f-f7bc6b900264` (22.12.2026). Ассеты `index-BRXI3IAm.js`, `index-7uSUShPa.css` совпадают с `dist`.
+- Живой Worker: `https://buildmate.sokol272007.workers.dev`, версия `6cb4604c-e642-4f3e-ad91-14241e573049` (23.12.2026, дизайн D). Ассеты `index-BPsvXBoQ.js`, `index-DGyniCtv.css` совпадают с `dist`. Предыдущая версия от 22.12.2026: `15ec70a3-0f59-4864-934f-f7bc6b900264`, ассеты `index-BRXI3IAm.js`, `index-7uSUShPa.css`.
 - Дым после деплоя: `/` 200, `/api/me` 401, GET `/webhook` 405, POST `/webhook` без секрета 403. Заголовки есть на `/` и `/api/*`, CSP не ломает шрифты, стили, скрипты и Telegram SDK (проверено в браузере).
 - Перед деплоем: `tsc` и `npm run build` чисто; `node tools/test-local.mjs` — 86 PASS, 0 FAIL; `node tools/verify-checklist.mjs` — 90 PASS, 0 FAIL.
 - Чек-лист `CHECKLIST.md`: 244 пункта — 199 `[=]`, 45 `[?]`, 0 `[!]`.
