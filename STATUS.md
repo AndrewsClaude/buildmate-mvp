@@ -6,7 +6,7 @@
 
 ## GitHub (23.12.2026)
 
-- Публичный репозиторий: https://github.com/AndrewsClaude/buildmate-mvp (ветка `main`, 66 файлов, 4 коммита на 23.12.2026). Копия для публикации: `BuildMate - Git-publish`. В репозитории нет `.dev.vars`, `.wrangler`, `node_modules`, `dist`, баз и логов. README переписан для GitHub, со скриншотами из `screenshots/`.
+- Публичный репозиторий: https://github.com/AndrewsClaude/buildmate-mvp (ветка `main`, 66 файлов на 23.12.2026). Копия для публикации: `BuildMate - Git-publish`. В репозитории нет `.dev.vars`, `.wrangler`, `node_modules`, `dist`, баз и логов. README переписан для GitHub, со скриншотами из `screenshots/`.
 
 ## Что готово
 
