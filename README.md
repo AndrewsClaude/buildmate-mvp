@@ -4,6 +4,8 @@ BuildMate — это Telegram-бот и Mini App, в котором люди и�
 
 Попробовать: [бот @BuildMateMVP_Bot](https://t.me/BuildMateMVP_Bot) · [живой Mini App](https://buildmate.sokol272007.workers.dev)
 
+Версия Worker: `d97cfdb7-5dc5-4513-9541-2940ec5bfe5a` (23.12.2026, закрытие замечаний VibeSec). Тесты: 90 API-проверок, 97 пунктов чек-листа — все зелёные.
+
 Интерфейс оформлен в направлении D «Тёплый уголь» (тёплый уголь, янтарь — только в действии). План и токены — в файле [DESIGN-D-TEPLYY-UGOL.md](DESIGN-D-TEPLYY-UGOL.md), мокап и скриншоты — в папке `design-d/`.
 
 ![Проекты](screenshots/projects-phone.png)
@@ -42,14 +44,27 @@ npm run worker:dev   # сборка и http://127.0.0.1:8787
 
 Локальные секреты лежат в файле `.dev.vars`. Этот файл не публикуется. Образец переменных — в `.env.example`. Для локальной работы достаточно тестового `BOT_TOKEN` из `.dev.vars`.
 
+
+## Управление проектом
+
+Модераторы не назначаются в коде и не хранятся в Git. Их ID задаются только секретом Cloudflare `MODERATOR_IDS` (несколько ID через запятую). Чтобы назначить модератора: узнайте его Telegram ID доверенным способом, выполните `npx wrangler secret put MODERATOR_IDS`, введите ID через запятую и задеплоите Worker. Проверьте в личке с ботом: `/blocked` показывает список, `/unblock <ID>` разблокирует. Немодератор получает «Нет прав модератора».
+
+Группа жалоб: создайте закрытую супергруппу, добавьте бота администратором, отправьте любое сообщение, возьмите ID чата из `getUpdates` и сохраните его секретом `MODERATION_CHAT_ID`, затем задеплоите. В группе должны быть только модераторы. Реальные ID, токены, `WEBHOOK_SECRET` и `MODERATION_CHAT_ID` в файлы и Git не кладутся; образец — `.env.example`.
+
+Секреты и деплой: `BOT_TOKEN`, `WEBHOOK_SECRET`, `MODERATION_CHAT_ID`, `MODERATOR_IDS` ставятся через `npx wrangler secret put <ИМЯ>`; `APP_URL` в `wrangler.toml` должен совпадать с адресом Worker. После смены секретов задеплоите. Webhook ставится один раз: `https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://<worker>/webhook&secret_token=<WEBHOOK_SECRET>`. В BotFather для Mini App укажите WebApp URL.
+
+База и демо: миграции — четыре файла `migrations/0001-0004`. Демо-данные — `node tools/seed-demo.mjs` локально или `SEED_BASE_URL=https://<worker> SEED_BOT_TOKEN="<токен бота>" node tools/seed-demo.mjs` на живом Worker. Демо-профили вымышленные (ID 91xxxxxxx). Перед отправкой проверяйте, что в папке нет `.dev.vars`, `.wrangler`, `node_modules`, `dist`, баз и логов.
+
+Презентация для конкурса: `presentation/BuildMate-BUILD-FOR-BUILD.pptx` и `.pdf` (15 слайдов), скрины — `presentation/screens/`, запасной показ без сети — `presentation/fallback/`, сценарий показа на 60–90 секунд — `presentation/demo-script-60-90.md`, проверка с телефона — `presentation/TELEFON_PROVERKA.md`.
+
 ## Как проверить
 
 Перед прогоном пересоберите тестовую базу: удалите папку `.wrangler/state` и примените четыре миграции командами выше. Тесты не очищают данные, и на старой базе падают на суточных лимитах.
 
 ```bash
 npm run build                      # проверка типов и сборка
-node tools/test-local.mjs          # основной тест API: 86 проверок
-node tools/verify-checklist.mjs    # проверка пунктов чек-листа: 90 проверок
+node tools/test-local.mjs          # основной тест API: 90 проверок
+node tools/verify-checklist.mjs    # проверка пунктов чек-листа: 97 проверок
 ```
 
 Ручной сценарий проверки на живом сайте — в файле `РУКОВОДСТВО_ПРОВЕРКИ.md`. Список всех пунктов — в `CHECKLIST.md` (244 пункта). Текущее состояние — в `STATUS.md`.
