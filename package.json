@@ -1,0 +1,29 @@
+{
+  "name": "buildmate",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "worker:dev": "npm run build && wrangler dev --local",
+    "worker:deploy": "npm run build && wrangler deploy",
+    "db:migrate:local": "wrangler d1 execute buildmate-db --local --file=migrations/0001_init.sql",
+    "db:migrate": "wrangler d1 execute buildmate-db --remote --file=migrations/0001_init.sql",
+    "typecheck": "tsc -b",
+    "seed:demo": "node tools/seed-demo.mjs"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241205.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "wrangler": "^4.0.0"
+  }
+}
