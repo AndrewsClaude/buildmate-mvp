@@ -337,11 +337,16 @@ const edited2 = await call(`/api/projects/${pEdit.id}`, owner, { method: 'PUT', 
 ok('удалённая позиция пропадает из проекта', edited2.positions.length === 1 && edited2.positions[0].title === 'Первая');
 // Удаление профиля: запрос проходит без ошибки, данные чистятся, повторный вход создаёт пустой профиль.
 const doomed = { id: 8899, first_name: 'Удаляемый', username: 'doomed_test' };
-await call('/api/me', doomed, { method: 'PUT', body: JSON.stringify({ name: 'Удаляемый', about: 'Сейчас удалюсь', skills: ['Go'] }) });
+const doomedProfile = await call('/api/me', doomed, { method: 'PUT', body: JSON.stringify({ name: 'Удаляемый', about: 'Сейчас удалюсь', skills: ['Go'] }) });
+const doomedDbId = doomedProfile.id;
 const delRes = await callRaw('/api/me', doomed, { method: 'DELETE' });
 ok('удаление профиля проходит без внутренней ошибки', delRes.status === 200);
 const afterDel = await callRaw('/api/me', doomed);
 ok('после удаления доступ по старой подписи закрыт (401)', afterDel.status === 401);
+// Удалённый профиль по прямой ссылке: без навыков, даже если строки навыков остались в базе.
+const delProfile = await fetch(`${BASE}/api/users/${doomedDbId}`, { headers: { 'x-telegram-init-data': initData(owner) } });
+const delProfileData = await delProfile.json();
+ok('удалённого профиля нет в выдаче навыков', delProfile.status === 200 && delProfileData.name === 'Удалённый участник' && delProfileData.skills.length === 0 && delProfileData.username === null);
 
 // Сессия после удаления профиля: старый токен получает 401, новый пользователь не создаётся.
 const sessTg = 8898;
@@ -359,8 +364,25 @@ ok('сессия после удаления профиля: тот же ток�
 const sessRows = dbRows(`SELECT id, is_deleted FROM users WHERE telegram_id = ${sessTg}`);
 ok('после удаления новый пользователь в базе не создан', sessRows.length === 1 && sessRows[0].id === meBeforeData.id && sessRows[0].is_deleted === 1);
 
+// Webhook: верный секрет открывает путь, неверный — 403.
+const localSecret = (() => { try { return fs.readFileSync('.dev.vars', 'utf8').match(/^WEBHOOK_SECRET=(.*)$/m)[1].trim(); } catch { return ''; } })();
+const whOk = await fetch(`${BASE}/webhook`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': localSecret }, body: '{}' });
+const whBad = await fetch(`${BASE}/webhook`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': 'wrong' }, body: '{}' });
+ok('webhook: верный секрет -> 200, неверный -> 403', whOk.status === 200 && whBad.status === 403);
+// Генерация кода входа через /login: новый код, живёт 10 минут, старый заменяется.
+const loginMsg = JSON.stringify({ message: { text: '/login', chat: { id: 111 }, from: { id: 111, is_bot: false } } });
+const lc1 = await fetch(`${BASE}/webhook`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': localSecret }, body: loginMsg });
+const lcRows1 = dbRows('SELECT code_hash, expires_at FROM login_codes WHERE telegram_id = 111');
+const nowSec = Math.floor(Date.now() / 1000);
+ok('/login создаёт код входа на 10 минут', lc1.status === 200 && lcRows1.length === 1 && lcRows1[0].expires_at > nowSec + 540 && lcRows1[0].expires_at <= nowSec + 610);
+await fetch(`${BASE}/webhook`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': localSecret }, body: loginMsg });
+const lcRows2 = dbRows('SELECT code_hash FROM login_codes WHERE telegram_id = 111');
+ok('повторный /login даёт новый код', lcRows2.length === 1 && lcRows2[0].code_hash !== lcRows1[0].code_hash);
+
 // Главная страница отдаётся
-const home = await fetch(BASE + '/');
+// Повтор при обрыве соединения: после долгой паузы (wrangler d1 через подпроцесс) пул Node может держать мёртвый сокет.
+let home;
+try { home = await fetch(BASE + '/'); } catch { home = await fetch(BASE + '/'); }
 ok('Mini App открывается', home.status === 200 && (await home.text()).includes('BuildMate'));
 
 console.log(results.join('\n'));

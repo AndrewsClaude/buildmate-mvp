@@ -21,7 +21,8 @@ async function sha256hex(data: string): Promise<string> {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 // Сравнение строк за постоянное время: не даёт подобрать подпись по времени ответа.
-function safeEqual(a: string, b: string): boolean {
+// Используется и для подписи initData, и для секрета webhook.
+export function safeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
@@ -61,7 +62,9 @@ async function verifyInitData(initData: string, token: string): Promise<Record<s
   const expected = await hmac(secretKey, dataCheckString);
   if (!safeEqual(expected, hash)) return null;
   const authDate = Number(params.get('auth_date') || 0);
-  if (!authDate || Math.abs(Date.now() / 1000 - authDate) > 7 * 24 * 3600) return null;
+  // Окно подписи — 24 часа: клиент шлёт initData с каждым запросом, Telegram обновляет его при каждом открытии приложения.
+  // Украденный initData приносит пользу только сутки. Пользователи входа по коду защищены сессией на 30 дней отдельно.
+  if (!authDate || Math.abs(Date.now() / 1000 - authDate) > 24 * 3600) return null;
   return Object.fromEntries(params.entries());
 }
 

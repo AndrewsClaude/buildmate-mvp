@@ -1,6 +1,6 @@
 // BuildMate backend: Telegram Mini App API + bot webhook on Cloudflare Workers + D1.
 import { err, json } from './http';
-import { auth, authByCode, notify, setupBot, sha256hex, telegram } from './auth';
+import { auth, authByCode, notify, safeEqual, setupBot, sha256hex, telegram } from './auth';
 import type { Ctx, Env } from './auth';
 
 const SKILL_MAX_COUNT = 30;
@@ -62,8 +62,9 @@ async function skillIds(db: D1Database, skills: string[]): Promise<number[]> {
 async function publicUser(db: D1Database, id: number) {
   const u = await db.prepare('SELECT id, username, first_name, about, is_deleted FROM users WHERE id = ?').bind(id).first<any>();
   if (!u) return null;
-  const skills = await db.prepare('SELECT s.name FROM skills s JOIN user_skills us ON us.skill_id = s.id WHERE us.user_id = ? ORDER BY s.name').bind(id).all<{ name: string }>();
-  return { id: u.id, name: u.is_deleted ? 'Удалённый участник' : (u.first_name || 'Участник'), username: u.is_deleted ? null : u.username, about: u.about || '', skills: skills.results.map((r) => r.name) };
+  // У удалённого профиля навыки не отдаём никогда — даже если строки user_skills по какой-то причине остались.
+  const skills = u.is_deleted ? [] : (await db.prepare('SELECT s.name FROM skills s JOIN user_skills us ON us.skill_id = s.id WHERE us.user_id = ? ORDER BY s.name').bind(id).all<{ name: string }>()).results.map((r) => r.name);
+  return { id: u.id, name: u.is_deleted ? 'Удалённый участник' : (u.first_name || 'Участник'), username: u.is_deleted ? null : u.username, about: u.is_deleted ? '' : (u.about || ''), skills };
 }
 
 async function projectCard(db: D1Database, p: any, forUserId?: number) {
@@ -783,8 +784,17 @@ async function sendHelp(chatId: number, env: Env, appUrl: string) {
     reply_markup: { inline_keyboard: rows },
   }, env);
 }
+// Код входа — 6 цифр из криптографического генератора Workers (отклонение смещения — отбором, без перекоса).
+function randomLoginCode(): string {
+  const LIMIT = 4294800000; // 4772 * 900000 — наибольшее кратное 900000, не превышающее 2^32
+  const buf = new Uint32Array(1);
+  for (;;) {
+    crypto.getRandomValues(buf);
+    if (buf[0] < LIMIT) return String(100000 + (buf[0] % 900000));
+  }
+}
 async function sendLoginCode(chatId: number, fromId: number, env: Env, appUrl: string) {
-  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const code = randomLoginCode();
   const codeHash = await sha256hex(code);
   const expires = Math.floor(Date.now() / 1000) + 10 * 60;
   await env.DB.prepare('DELETE FROM login_codes WHERE telegram_id = ?').bind(fromId).run();
@@ -797,7 +807,8 @@ async function sendLoginCode(chatId: number, fromId: number, env: Env, appUrl: s
 
 async function webhook(req: Request, env: Env): Promise<Response> {
   if (!env.WEBHOOK_SECRET) return new Response('forbidden', { status: 403 });
-  if (req.headers.get('x-telegram-bot-api-secret-token') !== env.WEBHOOK_SECRET) return new Response('forbidden', { status: 403 });
+  // Сравнение за постоянное время: обычный !== выдавал бы по длительности ответа, какая часть секрета совпала.
+  if (!safeEqual(req.headers.get('x-telegram-bot-api-secret-token') || '', env.WEBHOOK_SECRET)) return new Response('forbidden', { status: 403 });
   await setupBot(env);
   let update: any;
   try { update = await req.json(); } catch { return new Response('ok'); }

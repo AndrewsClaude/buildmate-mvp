@@ -31,6 +31,16 @@ function db(sql) {
   fs.writeFileSync('tools/_tmp.sql', sql);
   execFileSync('npx', ['wrangler', 'd1', 'execute', 'buildmate-db', '--local', '--file', 'tools/_tmp.sql'], { stdio: 'pipe', shell: true });
 }
+// Локальный секрет webhook из .dev.vars (только для локальных проверок, в репозиторий не коммитится).
+const localSecret = (() => { try { return fs.readFileSync('.dev.vars', 'utf8').match(/^WEBHOOK_SECRET=(.*)$/m)[1].trim(); } catch { return ''; } })();
+function dbRows(sql) {
+  fs.writeFileSync('tools/_tmp.sql', sql);
+  try {
+    const out = execFileSync('npx', ['wrangler', 'd1', 'execute', 'buildmate-db', '--local', '--json', '--file=tools/_tmp.sql'], { encoding: 'utf8', shell: true });
+    return JSON.parse(out.slice(out.indexOf('[')))[0]?.results || [];
+  } catch { return []; }
+  finally { try { fs.unlinkSync('tools/_tmp.sql'); } catch { /* уже удалён */ } }
+}
 const A = { id: 30001, first_name: 'А', username: 'chk_a' };
 const B = { id: 30002, first_name: 'Б', username: 'chk_b' };
 const C = { id: 30003, first_name: 'В', username: 'chk_c' };
@@ -50,12 +60,25 @@ const tampered = good.slice(0, -1) + (good.endsWith('a') ? 'b' : 'a');
 ok('11 подпись изменена на 1 символ -> 401', (await raw('/api/me', null, { initData: tampered })).status === 401);
 ok('11 подпись обрезана -> 401', (await raw('/api/me', null, { initData: good.slice(0, 40) })).status === 401);
 ok('11 старая подпись (8 суток) -> 401', (await raw('/api/me', A, { authDate: Math.floor(Date.now() / 1000) - 8 * 24 * 3600 })).status === 401);
+ok('11 подпись старше 24 часов (25 часов) -> 401', (await raw('/api/me', A, { authDate: Math.floor(Date.now() / 1000) - 25 * 3600 })).status === 401);
+ok('11 свежая подпись в пределах 24 часов (23 часа) -> 200', (await raw('/api/me', A, { authDate: Math.floor(Date.now() / 1000) - 23 * 3600 })).status === 200);
 const otherUser = { id: 30099, first_name: 'Чужой', username: 'chk_x' };
 const swapped = initData(otherUser); // подпись на другого пользователя
 const meA = await raw('/api/me', null, { initData: swapped });
 ok('11 подмена user без подписи недоступна (подпись чужого юзера даёт чужого, не А)', meA.status === 200 && meA.data.id !== aId);
 ok('11 webhook без секрета -> 403', (await raw('/webhook', null, { method: 'POST', body: '{}' })).status === 403);
 ok('11 webhook с неверным секретом -> 403', (await raw('/webhook', null, { method: 'POST', body: '{}', headers: { 'x-telegram-bot-api-secret-token': 'wrong' } })).status === 403);
+ok('11 webhook с секретом той же длины, но неверным -> 403', (await raw('/webhook', null, { method: 'POST', body: '{}', headers: { 'x-telegram-bot-api-secret-token': localSecret.replace(/./g, 'x') } })).status === 403);
+ok('11 webhook с верным секретом и телом {} -> 200 ok', (await raw('/webhook', null, { method: 'POST', body: '{}', headers: { 'x-telegram-bot-api-secret-token': localSecret } })).status === 200);
+// Генерация кода входа через /login: каждый вызов создаёт новый одноразовый код на 10 минут.
+const loginMsg = { message: { text: '/login', chat: { id: 30001 }, from: { id: 30001, is_bot: false } } };
+const l1 = await raw('/webhook', null, { method: 'POST', body: JSON.stringify(loginMsg), headers: { 'x-telegram-bot-api-secret-token': localSecret } });
+const rows1 = dbRows('SELECT code_hash, expires_at FROM login_codes WHERE telegram_id = 30001');
+ok('11 /login создаёт код входа (одноразовый, живёт 10 минут)', l1.status === 200 && rows1.length === 1 && rows1[0].expires_at > nowSec() + 540 && rows1[0].expires_at <= nowSec() + 610, JSON.stringify(rows1));
+await raw('/webhook', null, { method: 'POST', body: JSON.stringify(loginMsg), headers: { 'x-telegram-bot-api-secret-token': localSecret } });
+const rows2 = dbRows('SELECT code_hash FROM login_codes WHERE telegram_id = 30001');
+ok('11 повторный /login даёт новый код (старый заменён)', rows2.length === 1 && rows2[0].code_hash !== rows1[0].code_hash);
+function nowSec() { return Math.floor(Date.now() / 1000); }
 ok('11 неизвестный маршрут -> 404', (await raw('/api/xxx', A)).status === 404);
 ok('11 DELETE /api/me без авторизации -> 401', (await raw('/api/me', null, { method: 'DELETE' })).status === 401);
 const gw = await raw('/webhook', null, { method: 'GET' });
@@ -254,6 +277,11 @@ const delId = (await call('/api/me', delUser)).id;
 await call('/api/me', delUser, { method: 'DELETE' });
 const delGet = await raw(`/api/users/${delId}`, A);
 ok('11 удалённый профиль по ссылке: только «Удалённый участник», без навыков', delGet.status === 200 && delGet.data.name === 'Удалённый участник' && delGet.data.skills.length === 0 && delGet.data.username === null, JSON.stringify(delGet.data));
+// Защита в глубину: даже если строки навыков у удалённого профиля остались, API их не отдаёт.
+db("INSERT OR IGNORE INTO skills (name) VALUES ('Go')");
+db(`INSERT OR IGNORE INTO user_skills (user_id, skill_id) SELECT ${delId}, id FROM skills WHERE name = 'Go'`);
+const delGet2 = await raw(`/api/users/${delId}`, A);
+ok('11 удалённый профиль: навыки не отдаются даже при остатках в базе', delGet2.status === 200 && delGet2.data.skills.length === 0, JSON.stringify(delGet2.data));
 
 // Код входа: перебор и одноразовость (локально через базу)
 function sha(s) { return crypto.createHash('sha256').update(s).digest('hex'); }
