@@ -78,7 +78,6 @@ node tools/verify-checklist.mjs    # проверка пунктов чек-ли
 - `migrations/` — четыре миграции базы D1, схема и таблицы.
 - `tools/` — тесты и служебные скрипты: `test-local.mjs`, `verify-checklist.mjs`, `seed-demo.mjs`, `browser-login.mjs`, `make-login-code.mjs`, `smoke-check.mjs`.
 - `screenshots/` — скриншоты интерфейса для этого README.
-- `design-research/` — скриншоты живого интерфейса из исследования дизайна.
 - `CHECKLIST.md`, `STATUS.md`, `РУКОВОДСТВО_ПРОВЕРКИ.md` — проверка и состояние проекта.
 - `wrangler.toml` — настройки Worker, базы D1 и статики.
 
