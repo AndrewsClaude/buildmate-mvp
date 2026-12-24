@@ -82,7 +82,6 @@
 - `README.md` — запуск, проверки, деплой, состав проекта, лимиты.
 - `РУКОВОДСТВО_ПРОВЕРКИ.md` — ручная проверка на живом сайте.
 - `CHECKLIST.md` — чек-лист (244 пункта).
-- `DESIGN-MOTION-STUDY.md`, `DESIGN-TELEGRAM-STUDY.md`, `DESIGN-BOT-STUDY.md` — справочные исследования.
 - `tools/` — `test-local.mjs`, `verify-checklist.mjs`, `seed-demo.mjs`, `browser-login.mjs`, `make-login-code.mjs`, `smoke-check.mjs`.
 
 ## Следующие шаги
