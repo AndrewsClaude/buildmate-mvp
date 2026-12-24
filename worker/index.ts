@@ -375,7 +375,7 @@ async function route(req: Request, env: Env): Promise<Response> {
       if (!ins.meta.changes) return err('Заявка на эту позицию уже отправлена');
       const appId = Number(ins.meta.last_row_id);
       const owner = await env.DB.prepare('SELECT telegram_id FROM users WHERE id = ?').bind(project.owner_id).first<any>();
-      await notify(owner?.telegram_id, `Новая заявка на проект «${project.title}». Откройте BuildMate, раздел «Активность».`, env, openKb(env.APP_URL || '', 'activity'));
+      await notify(owner?.telegram_id, `Новая заявка на проект «${project.title}». Откройте BuildMate, раздел «Активность».`, env, decisionKb(env.APP_URL || '', 'activity', 'a', appId));
       return json({ ok: true }, 201);
     }
     if (action === 'invite' && method === 'POST') {
@@ -396,7 +396,7 @@ async function route(req: Request, env: Env): Promise<Response> {
       const ins = await env.DB.prepare('INSERT OR IGNORE INTO project_invitations (project_id, position_id, invitee_id, sender_id) VALUES (?, ?, ?, ?)').bind(projectId, positionId, inviteeId, uid).run();
       if (!ins.meta.changes) return err('Приглашение уже отправлено');
       const invId = Number(ins.meta.last_row_id);
-      await notify(invitee.telegram_id, `Вас пригласили в проект «${project.title}». Откройте BuildMate, раздел «Активность».`, env, openKb(env.APP_URL || '', 'activity'));
+      await notify(invitee.telegram_id, `Вас пригласили в проект «${project.title}». Откройте BuildMate, раздел «Активность».`, env, decisionKb(env.APP_URL || '', 'activity', 'i', invId));
       return json({ ok: true }, 201);
     }
   }
@@ -763,6 +763,16 @@ function openKb(appUrl: string, start = '', text = 'Открыть BuildMate'): 
   if (!appUrl) return undefined;
   return { inline_keyboard: [[{ text, web_app: { url: startUrl(appUrl, start) } }]] };
 }
+// Решение прямо из уведомления: «Принять» / «Отклонить» + кнопка в приложение.
+// kind: 'a' — заявка (решает владелец), 'i' — приглашение (решает приглашённый).
+function decisionKb(appUrl: string, start: string, kind: 'a' | 'i', id: number): Record<string, unknown> | undefined {
+  const rows: any[][] = [[
+    { text: 'Принять', callback_data: `dec:${kind}:${id}:1` },
+    { text: 'Отклонить', callback_data: `dec:${kind}:${id}:0` },
+  ]];
+  if (appUrl) rows.push([{ text: 'Открыть BuildMate', web_app: { url: startUrl(appUrl, start) } }]);
+  return { inline_keyboard: rows };
+}
 
 async function sendStart(chatId: number, env: Env, appUrl: string) {
   const rows: any[][] = [];
@@ -927,9 +937,50 @@ async function webhook(req: Request, env: Env): Promise<Response> {
     return new Response('ok');
   }
 
-  // Старые кнопки «Принять»/«Отклонить» в уведомлениях отключены: решение принимается только в BuildMate.
-  if (data.startsWith('app:') || data.startsWith('inv:')) {
-    await answer('Откройте BuildMate, раздел «Активность».');
+  // Кнопки «Принять»/«Отклонить» в уведомлениях: те же правила, что и в API.
+  // Заявку решает владелец, приглашение — приглашённый. Чужой пользователь получает «Нет доступа».
+  if (data.startsWith('dec:')) {
+    const [ns, kind, idStr, val] = data.split(':');
+    const id = Number(idStr);
+    const accept = val === '1';
+    if (ns !== 'dec' || !id || (kind !== 'a' && kind !== 'i') || (val !== '0' && val !== '1')) {
+      await answer('Неверное действие', true);
+      return new Response('ok');
+    }
+    const presser = await env.DB.prepare('SELECT id FROM users WHERE telegram_id = ?').bind(cbFromId).first<any>();
+    const presserId = presser?.id ? Number(presser.id) : null;
+    if (kind === 'a') {
+      const app = await env.DB.prepare('SELECT * FROM project_applications WHERE id = ?').bind(id).first<any>();
+      const project = app ? await env.DB.prepare('SELECT * FROM projects WHERE id = ?').bind(app.project_id).first<any>() : null;
+      if (!app || !project) { await answer('Заявка не найдена', true); return new Response('ok'); }
+      if (presserId !== project.owner_id) { await answer('Нет доступа', true); return new Response('ok'); }
+      if (app.status !== 'pending') { await answer('Заявка уже обработана'); return new Response('ok'); }
+      const upd = await env.DB.prepare("UPDATE project_applications SET status = ?, updated_at = datetime('now') WHERE id = ? AND status = 'pending'").bind(accept ? 'accepted_by_owner' : 'rejected', id).run();
+      if (!upd.meta.changes) { await answer('Заявка уже обработана'); return new Response('ok'); }
+      await answer(accept ? 'Заявка принята' : 'Заявка отклонена');
+      await telegram('editMessageText', {
+        chat_id: chatId, message_id: messageId,
+        text: `${cb.message?.text || 'Заявка'}\n\n${accept ? 'Заявка принята. Дальше соискатель подтверждает участие в BuildMate.' : 'Заявка отклонена.'}`,
+        reply_markup: { inline_keyboard: [] },
+      }, env);
+      const applicant = await env.DB.prepare('SELECT telegram_id FROM users WHERE id = ?').bind(app.applicant_id).first<any>();
+      await notify(applicant?.telegram_id, accept ? `Владелец принял вашу заявку в «${project.title}». Подтвердите участие в BuildMate.` : `Ваша заявка в «${project.title}» отклонена.`, env, openKb(appUrl, 'activity'));
+      return new Response('ok');
+    }
+    const inv = await env.DB.prepare('SELECT * FROM project_invitations WHERE id = ?').bind(id).first<any>();
+    if (!inv) { await answer('Приглашение не найдено', true); return new Response('ok'); }
+    if (presserId !== inv.invitee_id) { await answer('Нет доступа', true); return new Response('ok'); }
+    if (inv.status !== 'pending') { await answer('Приглашение уже обработано'); return new Response('ok'); }
+    const upd = await env.DB.prepare("UPDATE project_invitations SET status = ?, updated_at = datetime('now') WHERE id = ? AND status = 'pending'").bind(accept ? 'accepted' : 'rejected', id).run();
+    if (!upd.meta.changes) { await answer('Приглашение уже обработано'); return new Response('ok'); }
+    if (accept) await env.DB.prepare('INSERT OR IGNORE INTO project_members (project_id, user_id, position_id) VALUES (?, ?, ?)').bind(inv.project_id, inv.invitee_id, inv.position_id).run();
+    await answer(accept ? 'Приглашение принято' : 'Приглашение отклонено');
+    const project = await env.DB.prepare('SELECT * FROM projects WHERE id = ?').bind(inv.project_id).first<any>();
+    await telegram('editMessageText', {
+      chat_id: chatId, message_id: messageId,
+      text: `${cb.message?.text || 'Приглашение'}\n\n${accept ? `Приглашение принято. Вы в команде проекта «${project?.title || ''}».` : 'Приглашение отклонено.'}`,
+      reply_markup: { inline_keyboard: [] },
+    }, env);
     return new Response('ok');
   }
   return new Response('ok');
