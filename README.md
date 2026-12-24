@@ -55,7 +55,7 @@ npm run worker:dev   # сборка и http://127.0.0.1:8787
 
 База и демо: миграции — четыре файла `migrations/0001-0004`. Демо-данные — `node tools/seed-demo.mjs` локально или `SEED_BASE_URL=https://<worker> SEED_BOT_TOKEN="<токен бота>" node tools/seed-demo.mjs` на живом Worker. Демо-профили вымышленные (ID 91xxxxxxx). Перед отправкой проверяйте, что в папке нет `.dev.vars`, `.wrangler`, `node_modules`, `dist`, баз и логов.
 
-Презентация для конкурса: `presentation/BuildMate-BUILD-FOR-BUILD.pptx` и `.pdf` (15 слайдов), скрины — `presentation/screens/`, запасной показ без сети — `presentation/fallback/`, сценарий показа на 60–90 секунд — `presentation/demo-script-60-90.md`, проверка с телефона — `presentation/TELEFON_PROVERKA.md`.
+Презентация для конкурса: `presentation/BuildMate-BUILD-FOR-BUILD.pptx` и `.pdf` (16 слайдов), скрины — `presentation/screens/`, запасной показ без сети — `presentation/fallback/`, сценарий показа на 60–90 секунд — `presentation/demo-script-60-90.md`, проверка с телефона — `presentation/TELEFON_PROVERKA.md`.
 
 ## Как проверить
 

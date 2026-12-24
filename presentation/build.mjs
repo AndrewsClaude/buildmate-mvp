@@ -41,7 +41,7 @@ function title(s, text, x = 0.55, y = 0.78, w = 12.2, size = 40) {
 function bullets(s, items, x, y, w, size = 17, gap = 0.52) {
   items.forEach((t, i) => {
     const yy = y + i * gap;
-    s.addShape('oval', { x: x + 0.02, y: yy + 0.11, w: 0.14, h: 0.14, fill: { color: AMBER }, line: { type: 'none' } });
+    s.addShape('ellipse', { x: x + 0.02, y: yy + 0.11, w: 0.14, h: 0.14, fill: { color: AMBER }, line: { type: 'none' } });
     s.addText(t, { x: x + 0.34, y: yy, w: w - 0.34, h: gap, fontFace: 'Inter', fontSize: size, color: TEXT, margin: 0, lineSpacingMultiple: 1.05 });
   });
 }
@@ -60,7 +60,7 @@ function browser(s, img, x, y, w) {
   const h = w * (1800 / 2880), bar = 0.34;
   s.addShape('roundRect', { x, y, w, h: h + bar, rectRadius: 0.1, fill: { color: PANEL }, line: { color: PANEL2, width: 1.25 } });
   ['E4572E', AMBER, GREEN].forEach((c, i) => {
-    s.addShape('oval', { x: x + 0.16 + i * 0.2, y: y + 0.1, w: 0.13, h: 0.13, fill: { color: c }, line: { type: 'none' } });
+    s.addShape('ellipse', { x: x + 0.16 + i * 0.2, y: y + 0.1, w: 0.13, h: 0.13, fill: { color: c }, line: { type: 'none' } });
   });
   s.addImage({ path: img, x, y: y + bar, w, h });
   return { x, y, w, h: h + bar };
@@ -195,7 +195,7 @@ function browser(s, img, x, y, w) {
     const col = i % 3, row = Math.floor(i / 3);
     const x = 0.55 + col * 4.15, y = 2.35 + row * 1.55;
     s.addShape('roundRect', { x, y, w: 3.7, h: 1.15, rectRadius: 0.12, fill: { color: PANEL }, line: { color: PANEL2, width: 1.25 } });
-    s.addShape('oval', { x: x + 0.3, y: y + 0.42, w: 0.3, h: 0.3, fill: { color: GREEN }, line: { type: 'none' } });
+    s.addShape('ellipse', { x: x + 0.3, y: y + 0.42, w: 0.3, h: 0.3, fill: { color: GREEN }, line: { type: 'none' } });
     s.addText(t, { x: x + 0.8, y: y + 0.35, w: 2.7, h: 0.7, fontFace: 'Inter', fontSize: 16, bold: true, color: TEXT, margin: 0 });
   });
 }
@@ -257,7 +257,7 @@ function browser(s, img, x, y, w) {
     const col = i % 2, row = Math.floor(i / 2);
     const x = 0.55 + col * 6.25, y = 2.3 + row * 1.95;
     s.addShape('roundRect', { x, y, w: 5.9, h: 1.55, rectRadius: 0.12, fill: { color: PANEL }, line: { color: PANEL2, width: 1.25 } });
-    s.addShape('oval', { x: x + 0.35, y: y + 0.35, w: 0.3, h: 0.3, fill: { color: GREEN }, line: { type: 'none' } });
+    s.addShape('ellipse', { x: x + 0.35, y: y + 0.35, w: 0.3, h: 0.3, fill: { color: GREEN }, line: { type: 'none' } });
     s.addText(n, { x: x + 0.9, y: y + 0.2, w: 4.6, h: 0.6, fontFace: 'Inter', fontSize: 30, bold: true, color: AMBER2, margin: 0 });
     s.addText(b, { x: x + 0.9, y: y + 0.95, w: 4.6, h: 0.5, fontFace: 'Inter', fontSize: 15, color: TEXT, margin: 0 });
   });
@@ -283,7 +283,30 @@ function browser(s, img, x, y, w) {
   });
 }
 
-// ---------- 15. Финал ----------
+// ---------- 15. Как попробовать за 3 шага ----------
+{
+  const s = slide();
+  kicker(s, 'Старт');
+  title(s, 'Как попробовать за 3 шага');
+  const steps = [
+    ['1', 'Откройте бота', '@BuildMateMVP_Bot\nпо QR или по ссылке t.me/BuildMateMVP_Bot'],
+    ['2', 'Нажмите «Открыть BuildMate»', 'Mini App откроется в Telegram,\nвход автоматический'],
+    ['3', 'Или войдите в браузере', 'buildmate.sokol272007.workers.dev\nкод входа — /login в боте'],
+  ];
+  steps.forEach(([n, h, b], i) => {
+    const y = 2.35 + i * 1.42;
+    s.addShape('roundRect', { x: 0.55, y, w: 8.3, h: 1.2, rectRadius: 0.12, fill: { color: PANEL }, line: { color: PANEL2, width: 1.25 } });
+    s.addShape('ellipse', { x: 0.9, y: y + 0.34, w: 0.52, h: 0.52, fill: { color: AMBER }, line: { type: 'none' } });
+    s.addText(n, { x: 0.9, y: y + 0.39, w: 0.52, h: 0.42, fontFace: 'Inter', fontSize: 20, bold: true, color: '1A1305', align: 'center', margin: 0 });
+    s.addText(h, { x: 1.65, y: y + 0.16, w: 6.9, h: 0.42, fontFace: 'Inter', fontSize: 20, bold: true, color: TEXT, margin: 0 });
+    s.addText(b, { x: 1.65, y: y + 0.6, w: 6.9, h: 0.5, fontFace: 'Inter', fontSize: 14, color: MUTED, margin: 0, lineSpacingMultiple: 1.15 });
+  });
+  s.addShape('roundRect', { x: 9.3, y: 2.35, w: 3.48, h: 3.49, rectRadius: 0.14, fill: { color: 'FFFFFF' }, line: { type: 'none' } });
+  s.addImage({ path: path.join(S, 'bot-qr.png'), x: 9.44, y: 2.5, w: 2.72, h: 2.72 });
+  s.addText('QR на бота', { x: 9.3, y: 5.35, w: 3.48, h: 0.35, fontFace: 'Inter', fontSize: 13, color: MUTED, align: 'center', margin: 0 });
+}
+
+// ---------- 16. Финал ----------
 {
   const s = slide();
   s.addText([{ text: 'Загляните', options: { color: TEXT } }, { text: ' в ', options: { color: TEXT } }, { text: 'BuildMate', options: { color: AMBER } }],
