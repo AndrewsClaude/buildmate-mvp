@@ -232,8 +232,7 @@ function browser(s, img, x, y, w) {
     ['React + TypeScript + Vite', 'Mini App'],
     ['Cloudflare Workers', 'API и бот'],
     ['D1', 'База данных'],
-    ['Бесплатный тариф', 'Хостинг'],
-    ['Открытый код', 'github.com/AndrewsClaude/buildmate-mvp'],
+    ['Бесплатный тариф', 'Хостинг']
   ];
   rows.forEach(([a, b], i) => {
     const y = 2.2 + i * 0.82;
@@ -290,7 +289,7 @@ function browser(s, img, x, y, w) {
   s.addText([{ text: 'Загляните', options: { color: TEXT } }, { text: ' в ', options: { color: TEXT } }, { text: 'BuildMate', options: { color: AMBER } }],
     { x: 0.55, y: 1.5, w: 8, h: 1.1, fontFace: 'Inter', fontSize: 48, bold: true, margin: 0 });
   s.addText('t.me/BuildMateMVP_Bot', { x: 0.55, y: 2.9, w: 7, h: 0.6, fontFace: 'Inter', fontSize: 26, bold: true, color: AMBER2, margin: 0 });
-  s.addText('Mini App: buildmate.sokol272007.workers.dev\nКод открыт: github.com/AndrewsClaude/buildmate-mvp', { x: 0.55, y: 3.8, w: 7, h: 1.0, fontFace: 'Inter', fontSize: 17, color: MUTED, margin: 0, lineSpacingMultiple: 1.3 });
+  s.addText('Mini App: buildmate.sokol272007.workers.dev', { x: 0.55, y: 3.8, w: 7, h: 1.0, fontFace: 'Inter', fontSize: 17, color: MUTED, margin: 0, lineSpacingMultiple: 1.3 });
   s.addShape('roundRect', { x: 9.0, y: 1.4, w: 3.1, h: 3.75, rectRadius: 0.14, fill: { color: 'FFFFFF' }, line: { type: 'none' } });
   s.addImage({ path: path.join(S, 'bot-qr.png'), x: 9.14, y: 1.55, w: 2.84, h: 2.84 });
   s.addText('Наведите камеру на QR', { x: 9.0, y: 5.4, w: 3.1, h: 0.4, fontFace: 'Inter', fontSize: 14, color: MUTED, align: 'center', margin: 0 });

@@ -71,7 +71,7 @@ Inter, как сейчас. Заголовки: страница 34 px/800, ра
 
 ## Проверка
 
-Сборка `npm run build`, тесты `tools/test-local.mjs` (86) и `tools/verify-checklist.mjs` (90). Скриншоты на 390 и 1440 px, просмотр глазами, сравнение с мокапом D. Контраст текста и фокуса, `reduced-motion`, safe area, отсутствие горизонтального переполнения. Затем коммит и пуш в `AndrewsClaude/buildmate-mvp` (`main`), деплой Worker и живая проверка.
+Сборка `npm run build`, тесты `tools/test-local.mjs` (86) и `tools/verify-checklist.mjs` (90). Скриншоты на 390 и 1440 px, просмотр глазами, сравнение с мокапом D. Контраст текста и фокуса, `reduced-motion`, safe area, отсутствие горизонтального переполнения. Затем деплой Worker и живая проверка.
 
 ## Что не берём
 
